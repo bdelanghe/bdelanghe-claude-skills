@@ -1,0 +1,24 @@
+# Checks that the plugin manifest parses and names a version, and that every skill has a name and a description.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: [.github/workflows/check.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: jq -e '.name and .version' .claude-plugin/plugin.json
+      - run: |
+          for f in skills/*/SKILL.md; do
+            echo "$f"
+            awk 'NR==1 && $0!="---" {exit} NR>1 && $0=="---" {ok=n&&d; exit} /^name: ./ {n=1} /^description: ./ {d=1} END {exit !ok}' "$f"
+          done
